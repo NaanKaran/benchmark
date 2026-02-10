@@ -1,0 +1,33 @@
+To Make It Even Better:
+Frontend UI Components (Priority 1)
+Upload/input component for specs
+Real-time progress dashboard
+Interactive charts (Chart.js/Recharts)
+Report viewer with download options
+Report Generation (Priority 2)
+HTML reports with embedded charts
+PDF reports for stakeholders
+Chart generation (latency, RPS, errors)
+Advanced Features
+WebSocket for real-time updates
+GraphQL API support
+Multi-region testing
+APM integrations (Datadog, New Relic)
+GitHub Action plugin
+
+
+📊 Example Usage
+# Benchmark the Petstore API
+npm run cli -- run --spec https://petstore.swagger.io/v2/swagger.json --scenarios load
+
+# With custom config
+npm run cli -- run \
+  --spec ./my-api-spec.yaml \
+  --scenarios smoke,load,stress \
+  --vus 200 \
+  --duration 10m \
+  --threshold "p95<500" \
+  --out baseline.json
+
+# Compare with previous benchmark
+npm run cli -- compare --baseline baseline.json --current current.json

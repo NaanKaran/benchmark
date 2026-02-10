@@ -1,0 +1,86 @@
+version: '3.8'
+
+services:
+  # MongoDB Database
+  mongo:
+    image: mongo:7
+    container_name: benchmark-mongo
+    restart: unless-stopped
+    ports:
+      - '27017:27017'
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password
+      MONGO_INITDB_DATABASE: benchmark
+    volumes:
+      - mongo-data:/data/db
+      - mongo-config:/data/configdb
+    networks:
+      - benchmark-network
+
+  # Backend API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    container_name: benchmark-backend
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      MONGODB_URI: mongodb://admin:password@mongo:27017/benchmark?authSource=admin
+      JWT_SECRET: your-secret-key-change-in-production
+      LOG_LEVEL: info
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+      - ./reports:/app/reports
+    depends_on:
+      - mongo
+    networks:
+      - benchmark-network
+    command: npm run dev
+
+  # Frontend Application
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../docker/Dockerfile.frontend
+    container_name: benchmark-frontend
+    restart: unless-stopped
+    ports:
+      - '5173:5173'
+    environment:
+      VITE_API_URL: http://localhost:3000/api
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+    networks:
+      - benchmark-network
+    command: npm run dev
+
+  # k6 Load Testing (standalone for testing)
+  k6:
+    image: grafana/k6:latest
+    container_name: benchmark-k6
+    restart: 'no'
+    volumes:
+      - ./reports:/reports
+      - ./backend/temp/scripts:/scripts
+    networks:
+      - benchmark-network
+    entrypoint: ['tail', '-f', '/dev/null'] # Keep container running
+
+volumes:
+  mongo-data:
+    driver: local
+  mongo-config:
+    driver: local
+
+networks:
+  benchmark-network:
+    driver: bridge
